@@ -1,0 +1,10 @@
+# A-02 sidecar, run 1: the pin is known, the electrical polarity is not stated.
+schema: a02-sidecar/0
+board: "px4/fmu-v6x at PX4 e48509bc6a51e23b3830d41aa9b407568e816791"
+signals:
+  VDD_5V_HIPOWER_nOC:
+    pin: PF13
+    # active_level deliberately omitted (run 1)
+    external_pull: up
+    external_pull_source: "DS-010 p.17 figure, R77 47K from the FAULT node to FMU_VDD_3V3 (design example; revision match UNVERIFIED)"
+    status: "pin from DS-012 p.20 pin table; electrical polarity not supplied"

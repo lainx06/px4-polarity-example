@@ -1,0 +1,193 @@
+################ RUN 1 (v3)
+$ python3 -I check/a02check.py --board-header inputs/board_config.h --sidecar inputs/sidecar-run1-no-polarity.yaml --signal VDD_5V_HIPOWER_nOC --gpio-macro GPIO_VDD_5V_HIPOWER_nOC --read-macro BOARD_ADC_HIPOWER_5V_OC --out reproduced/run1 --label run1-v3
+A-02 polarity check (a02check.py)
+run: run1-v3
+check: BOARD_ADC_HIPOWER_5V_OC against the stated polarity of VDD_5V_HIPOWER_nOC
+inputs (sha256):
+  board header 63b29b5f400fd1ed4e79dc2c62adad84f366f6693293e9e1e82fddd774bd59f2  board_config.h
+  sidecar      d23e055330340a3891916ac221920fb28a8ce8774a0d4af36afe8304bea2f33f  sidecar-run1-no-polarity.yaml
+  property     a58d77683bb79999442d3a26dc4d4d2a0dcf9343bd35329f18321b02d3657ee9  property.c
+  generator    669b63c5a76e66a4b24ecc773b7f0abfb00d37db9179543d6cec47d8b2986b98  gen_harness.py
+  gate/driver  e838e1d6e7e0669f693d936ea5ee520f12b84ad6c6b1fd2d637d12c4296d08ed  a02check.py
+tools: cbmc 5.95.1 (cbmc-5.95.1); Python 3.12.3; PyYAML 6.0.1
+sidecar status: pin from DS-012 p.20 pin table; electrical polarity not supplied
+
+VERDICT: UNKNOWN
+  reason: missing hardware fact: electrical polarity of VDD_5V_HIPOWER_nOC (PF13)
+  no verification pass ran (only cbmc --version): the fact gate stops before CBMC.
+[exit code: 2]
+################ RUN 2 (v3)
+$ python3 -I check/a02check.py --board-header inputs/board_config.h --sidecar inputs/sidecar-run2-active-low.yaml --signal VDD_5V_HIPOWER_nOC --gpio-macro GPIO_VDD_5V_HIPOWER_nOC --read-macro BOARD_ADC_HIPOWER_5V_OC --out reproduced/run2 --label run2-v3
+A-02 polarity check (a02check.py)
+run: run2-v3
+check: BOARD_ADC_HIPOWER_5V_OC against the stated polarity of VDD_5V_HIPOWER_nOC
+inputs (sha256):
+  board header 63b29b5f400fd1ed4e79dc2c62adad84f366f6693293e9e1e82fddd774bd59f2  board_config.h
+  sidecar      0fe477e3a3ca14e0c8c46ea5a6415eff5dc9867622b34d5902b14186557822ea  sidecar-run2-active-low.yaml
+  property     a58d77683bb79999442d3a26dc4d4d2a0dcf9343bd35329f18321b02d3657ee9  property.c
+  generator    669b63c5a76e66a4b24ecc773b7f0abfb00d37db9179543d6cec47d8b2986b98  gen_harness.py
+  gate/driver  e838e1d6e7e0669f693d936ea5ee520f12b84ad6c6b1fd2d637d12c4296d08ed  a02check.py
+tools: cbmc 5.95.1 (cbmc-5.95.1); Python 3.12.3; PyYAML 6.0.1
+sidecar status: public design example (DS-010 p.17) plus part datasheet; DS-010 example not revision-matched to a Holybro Pixhawk 6X baseboard (UNVERIFIED); revision-matched Pixhawk 6X schematic not public (UNVERIFIED, not cited); BQ24315 FAULT pin behaviour confirmed in TI SLUS817A
+generated harness (sha256): 28013fc0b2259ca9fae33aee3d537c3bbc69792878adfce2c59684498c4408d6  harness.c
+cbmc property pass: cbmc harness.c --arch arm --unwinding-assertions --bounds-check --pointer-check --div-by-zero-check --signed-overflow-check --undefined-shift-check --trace  (exit 0)
+cbmc reachability pass: cbmc harness.c --arch arm --cover cover  (exit 0)
+
+VERDICT: PROVEN
+  scope: source; the value of BOARD_ADC_HIPOWER_5V_OC only
+  property A02-P1a: if PF13 is at the stated fault level (low = 0), BOARD_ADC_HIPOWER_5V_OC reports a fault (non-zero)
+                    (catches missed faults)
+  property A02-P1b: if BOARD_ADC_HIPOWER_5V_OC reports a fault (non-zero), PF13 is at the stated fault level (low = 0)
+                    (catches false alarms)
+  the fault level means: fault: input over-voltage, input over-current or thermal shutdown (BQ24315 FAULT pin; battery over-voltage cannot be signalled in this circuit because VBAT is tied to VSS, DS-010 p.17 and TI SLUS817A p.14)
+checked facts:
+  - PF13 configured as GPIO_INPUT|GPIO_FLOAT (no internal pull); external pull-up stated in sidecar (source: DS-010 p.17 figure, R77 47K from the FAULT node to FMU_VDD_3V3 (design example; revision match UNVERIFIED))
+  - active_level low stated in sidecar (source: DS-010 p.17 figure (U11 BQ24315 pin 4 FAULT with overbar, R79 47K in series to the signal, no inverting stage; design example, revision match UNVERIFIED); TI SLUS817A p.6 and p.12 (FAULT is an active-low open-drain output))
+  - GPIO_VDD_5V_HIPOWER_nOC defined once, unconditionally, line 270: #define GPIO_VDD_5V_HIPOWER_nOC         /* PF13 */ (GPIO_INPUT |GPIO_FLOAT|GPIO_PORTF|GPIO_PIN13)
+  - BOARD_ADC_HIPOWER_5V_OC defined once, unconditionally, line 415: #define BOARD_ADC_HIPOWER_5V_OC (!px4_arch_gpioread(GPIO_VDD_5V_HIPOWER_nOC))
+  - CBMC property pass (--unwinding-assertions): all 5 properties SUCCESS
+  - CBMC reachability pass: 2 of 2 cover goals satisfied (pin low, pin high)
+assumptions:
+  - (model) px4_arch_gpioread returns 1 for a high pin and 0 for a low pin: it is #defined to stm32_gpioread (platforms/nuttx/src/px4/stm/stm32_common/include/px4_arch/micro_hal.h:101, PX4 e48509bc), which returns (IDR & (1 << pin)) != 0 (arch/arm/src/stm32h7/stm32_gpio.c:485-508, NuttX ddeffa14). Modelled in the harness from that definition; the NuttX code itself is not verified.
+  - (model) stm32_gpioread does not take its "return 0" path for PF13: fmu-v6x selects STM32H753II (boards/px4/fmu-v6x/nuttx-config/nsh/defconfig:69), which selects STM32H7_IO_CONFIG_I (STM32H7_NGPIO = 9) and STM32H7_HAVE_GPIOF (NuttX ddeffa14, arch/arm/src/stm32h7/Kconfig, arch/arm/include/stm32h7/chip.h).
+  - (model) The IDR bit equals the electrical level at the pin, sampled once per read; the macro reads the pin once (checked by A02-M2).
+  - (model) CBMC --arch arm (32-bit, little-endian) stands in for the Cortex-M7 data model.
+  - (model) Scope: the value of this macro only; not the code that consumes it (src/drivers/adc/board_adc/ADC.cpp:300), and not whether board init applies this pin definition at run time (PX4_GPIO_INIT_LIST, init.cpp:178).
+  - (sidecar) No inverting stage between U11 FAULT (pin 4) and PF13: the DS-010 p.17 design example shows only R79 47K in series. Revision match with a Holybro Pixhawk 6X baseboard UNVERIFIED.
+  - (sidecar) External pull-up on the FAULT node: R77 47K to FMU_VDD_3V3 (DS-010 p.17 design example; revision match UNVERIFIED).
+  - (sidecar) The pull-up rail FMU_VDD_3V3 is powered; with it unpowered the pin does not read high in the no-fault state.
+  - (sidecar) BQ24315 FAULT is an active-low open-drain output, high-impedance under normal operating conditions (TI SLUS817A p.6 TERMINAL FUNCTIONS and p.12 Fault Indication). In the DS-010 circuit it goes low on input OV, input OC or thermal shutdown; battery OV cannot occur because VBAT is tied to VSS (DS-010 p.17; TI p.14).
+  - (sidecar) U11 is enabled (CE low): with CE high the FAULT function is disabled and FAULT is high-impedance (TI SLUS817A p.12), so the pin reads high (no fault) whatever the input conditions. In the DS-010 example CE is driven from VDD_5V_HIPOWER_nEN through R80 47K.
+[exit code: 0]
+################ RUN 3 (v3)
+$ python3 -I check/a02check.py --board-header inputs/board_config.variant-no-bang.h --sidecar inputs/sidecar-run2-active-low.yaml --signal VDD_5V_HIPOWER_nOC --gpio-macro GPIO_VDD_5V_HIPOWER_nOC --read-macro BOARD_ADC_HIPOWER_5V_OC --out reproduced/run3 --label run3-v3
+A-02 polarity check (a02check.py)
+run: run3-v3
+check: BOARD_ADC_HIPOWER_5V_OC against the stated polarity of VDD_5V_HIPOWER_nOC
+inputs (sha256):
+  board header 2fceea05616a0660cba5645e7fc780d2e33b61ecfc09b7699b60c42ade8f7198  board_config.variant-no-bang.h
+  sidecar      0fe477e3a3ca14e0c8c46ea5a6415eff5dc9867622b34d5902b14186557822ea  sidecar-run2-active-low.yaml
+  property     a58d77683bb79999442d3a26dc4d4d2a0dcf9343bd35329f18321b02d3657ee9  property.c
+  generator    669b63c5a76e66a4b24ecc773b7f0abfb00d37db9179543d6cec47d8b2986b98  gen_harness.py
+  gate/driver  e838e1d6e7e0669f693d936ea5ee520f12b84ad6c6b1fd2d637d12c4296d08ed  a02check.py
+tools: cbmc 5.95.1 (cbmc-5.95.1); Python 3.12.3; PyYAML 6.0.1
+sidecar status: public design example (DS-010 p.17) plus part datasheet; DS-010 example not revision-matched to a Holybro Pixhawk 6X baseboard (UNVERIFIED); revision-matched Pixhawk 6X schematic not public (UNVERIFIED, not cited); BQ24315 FAULT pin behaviour confirmed in TI SLUS817A
+generated harness (sha256): 147275c2311d2af0e99fc17cbd749b3d9c86cc6da1436ef24b0ed306336e6ad9  harness.c
+cbmc property pass: cbmc harness.c --arch arm --unwinding-assertions --bounds-check --pointer-check --div-by-zero-check --signed-overflow-check --undefined-shift-check --trace  (exit 10)
+cbmc reachability pass: cbmc harness.c --arch arm --cover cover  (exit 0)
+
+VERDICT: VIOLATED
+  scope: source; the value of BOARD_ADC_HIPOWER_5V_OC only
+  property A02-P1a: if PF13 is at the stated fault level (low = 0), BOARD_ADC_HIPOWER_5V_OC reports a fault (non-zero)
+                    (catches missed faults)
+  property A02-P1b: if BOARD_ADC_HIPOWER_5V_OC reports a fault (non-zero), PF13 is at the stated fault level (low = 0)
+                    (catches false alarms)
+  the fault level means: fault: input over-voltage, input over-current or thermal shutdown (BQ24315 FAULT pin; battery over-voltage cannot be signalled in this circuit because VBAT is tied to VSS, DS-010 p.17 and TI SLUS817A p.14)
+checked facts:
+  - PF13 configured as GPIO_INPUT|GPIO_FLOAT (no internal pull); external pull-up stated in sidecar (source: DS-010 p.17 figure, R77 47K from the FAULT node to FMU_VDD_3V3 (design example; revision match UNVERIFIED))
+  - active_level low stated in sidecar (source: DS-010 p.17 figure (U11 BQ24315 pin 4 FAULT with overbar, R79 47K in series to the signal, no inverting stage; design example, revision match UNVERIFIED); TI SLUS817A p.6 and p.12 (FAULT is an active-low open-drain output))
+  - GPIO_VDD_5V_HIPOWER_nOC defined once, unconditionally, line 270: #define GPIO_VDD_5V_HIPOWER_nOC         /* PF13 */ (GPIO_INPUT |GPIO_FLOAT|GPIO_PORTF|GPIO_PIN13)
+  - BOARD_ADC_HIPOWER_5V_OC defined once, unconditionally, line 415: #define BOARD_ADC_HIPOWER_5V_OC (px4_arch_gpioread(GPIO_VDD_5V_HIPOWER_nOC))
+  - CBMC property pass (--unwinding-assertions): A02-P1a and A02-P1b FAILURE; the other 3 properties SUCCESS
+  - CBMC reachability pass: 2 cover goals reported (see cbmc-cover.log)
+assumptions:
+  - (model) px4_arch_gpioread returns 1 for a high pin and 0 for a low pin: it is #defined to stm32_gpioread (platforms/nuttx/src/px4/stm/stm32_common/include/px4_arch/micro_hal.h:101, PX4 e48509bc), which returns (IDR & (1 << pin)) != 0 (arch/arm/src/stm32h7/stm32_gpio.c:485-508, NuttX ddeffa14). Modelled in the harness from that definition; the NuttX code itself is not verified.
+  - (model) stm32_gpioread does not take its "return 0" path for PF13: fmu-v6x selects STM32H753II (boards/px4/fmu-v6x/nuttx-config/nsh/defconfig:69), which selects STM32H7_IO_CONFIG_I (STM32H7_NGPIO = 9) and STM32H7_HAVE_GPIOF (NuttX ddeffa14, arch/arm/src/stm32h7/Kconfig, arch/arm/include/stm32h7/chip.h).
+  - (model) The IDR bit equals the electrical level at the pin, sampled once per read; the macro reads the pin once (checked by A02-M2).
+  - (model) CBMC --arch arm (32-bit, little-endian) stands in for the Cortex-M7 data model.
+  - (model) Scope: the value of this macro only; not the code that consumes it (src/drivers/adc/board_adc/ADC.cpp:300), and not whether board init applies this pin definition at run time (PX4_GPIO_INIT_LIST, init.cpp:178).
+  - (sidecar) No inverting stage between U11 FAULT (pin 4) and PF13: the DS-010 p.17 design example shows only R79 47K in series. Revision match with a Holybro Pixhawk 6X baseboard UNVERIFIED.
+  - (sidecar) External pull-up on the FAULT node: R77 47K to FMU_VDD_3V3 (DS-010 p.17 design example; revision match UNVERIFIED).
+  - (sidecar) The pull-up rail FMU_VDD_3V3 is powered; with it unpowered the pin does not read high in the no-fault state.
+  - (sidecar) BQ24315 FAULT is an active-low open-drain output, high-impedance under normal operating conditions (TI SLUS817A p.6 TERMINAL FUNCTIONS and p.12 Fault Indication). In the DS-010 circuit it goes low on input OV, input OC or thermal shutdown; battery OV cannot occur because VBAT is tied to VSS (DS-010 p.17; TI p.14).
+  - (sidecar) U11 is enabled (CE low): with CE high the FAULT function is disabled and FAULT is high-impedance (TI SLUS817A p.12), so the pin reads high (no fault) whatever the input conditions. In the DS-010 example CE is driven from VDD_5V_HIPOWER_nEN through R80 47K.
+counterexamples (one trace per failing property; full traces in the CBMC logs):
+  A02-P1a FAILURE (trace from the property pass):
+    PF13 level = 0 (fault level), px4_arch_gpioread returned 0, BOARD_ADC_HIPOWER_5V_OC = 0 (no fault reported)
+    raw: a02_idr=0u, a02_pin_level=0u, a02_read_value=0u, a02_macro_value=0
+  A02-P1b FAILURE (trace from the property pass):
+    PF13 level = 1 (not the fault level), px4_arch_gpioread returned 1, BOARD_ADC_HIPOWER_5V_OC = 1 (fault reported)
+    raw: a02_idr=8192u, a02_pin_level=1u, a02_read_value=1u, a02_macro_value=1
+[exit code: 1]
+################ RUN 4 (v3)
+$ python3 -I check/a02check.py --board-header inputs/board_config.h --sidecar inputs/sidecar-run4-COUNTERFACTUAL-active-high.yaml --signal VDD_5V_HIPOWER_nOC --gpio-macro GPIO_VDD_5V_HIPOWER_nOC --read-macro BOARD_ADC_HIPOWER_5V_OC --out reproduced/run4 --label run4-v3
+A-02 polarity check (a02check.py)
+run: run4-v3
+check: BOARD_ADC_HIPOWER_5V_OC against the stated polarity of VDD_5V_HIPOWER_nOC
+inputs (sha256):
+  board header 63b29b5f400fd1ed4e79dc2c62adad84f366f6693293e9e1e82fddd774bd59f2  board_config.h
+  sidecar      5f5029f9928ffa2ed796dc7c28fa0832adfe26f3a8aeed1f110a7b278e839a57  sidecar-run4-COUNTERFACTUAL-active-high.yaml
+  property     a58d77683bb79999442d3a26dc4d4d2a0dcf9343bd35329f18321b02d3657ee9  property.c
+  generator    669b63c5a76e66a4b24ecc773b7f0abfb00d37db9179543d6cec47d8b2986b98  gen_harness.py
+  gate/driver  e838e1d6e7e0669f693d936ea5ee520f12b84ad6c6b1fd2d637d12c4296d08ed  a02check.py
+tools: cbmc 5.95.1 (cbmc-5.95.1); Python 3.12.3; PyYAML 6.0.1
+sidecar status: COUNTERFACTUAL control run: active_level high is not supported by any source
+generated harness (sha256): 88c17dee38ac88f141ed4e0e4fcaf2e2743fec4ba53da0b9c3efbb6c0765fdf9  harness.c
+cbmc property pass: cbmc harness.c --arch arm --unwinding-assertions --bounds-check --pointer-check --div-by-zero-check --signed-overflow-check --undefined-shift-check --trace  (exit 10)
+cbmc reachability pass: cbmc harness.c --arch arm --cover cover  (exit 0)
+
+VERDICT: VIOLATED
+  scope: source; the value of BOARD_ADC_HIPOWER_5V_OC only
+  property A02-P1a: if PF13 is at the stated fault level (high = 1), BOARD_ADC_HIPOWER_5V_OC reports a fault (non-zero)
+                    (catches missed faults)
+  property A02-P1b: if BOARD_ADC_HIPOWER_5V_OC reports a fault (non-zero), PF13 is at the stated fault level (high = 1)
+                    (catches false alarms)
+  the fault level means: fault: input over-voltage, input over-current or thermal shutdown (BQ24315 FAULT pin; battery over-voltage cannot be signalled in this circuit because VBAT is tied to VSS, DS-010 p.17 and TI SLUS817A p.14)
+checked facts:
+  - PF13 configured as GPIO_INPUT|GPIO_FLOAT (no internal pull); external pull-up stated in sidecar (source: DS-010 p.17 figure, R77 47K from the FAULT node to FMU_VDD_3V3 (design example; revision match UNVERIFIED))
+  - active_level high stated in sidecar (source: COUNTERFACTUAL: value set by hand for A-02 control run 4; it contradicts DS-010 p.17 and TI SLUS817A p.12)
+  - GPIO_VDD_5V_HIPOWER_nOC defined once, unconditionally, line 270: #define GPIO_VDD_5V_HIPOWER_nOC         /* PF13 */ (GPIO_INPUT |GPIO_FLOAT|GPIO_PORTF|GPIO_PIN13)
+  - BOARD_ADC_HIPOWER_5V_OC defined once, unconditionally, line 415: #define BOARD_ADC_HIPOWER_5V_OC (!px4_arch_gpioread(GPIO_VDD_5V_HIPOWER_nOC))
+  - CBMC property pass (--unwinding-assertions): A02-P1a and A02-P1b FAILURE; the other 3 properties SUCCESS
+  - CBMC reachability pass: 2 cover goals reported (see cbmc-cover.log)
+assumptions:
+  - (model) px4_arch_gpioread returns 1 for a high pin and 0 for a low pin: it is #defined to stm32_gpioread (platforms/nuttx/src/px4/stm/stm32_common/include/px4_arch/micro_hal.h:101, PX4 e48509bc), which returns (IDR & (1 << pin)) != 0 (arch/arm/src/stm32h7/stm32_gpio.c:485-508, NuttX ddeffa14). Modelled in the harness from that definition; the NuttX code itself is not verified.
+  - (model) stm32_gpioread does not take its "return 0" path for PF13: fmu-v6x selects STM32H753II (boards/px4/fmu-v6x/nuttx-config/nsh/defconfig:69), which selects STM32H7_IO_CONFIG_I (STM32H7_NGPIO = 9) and STM32H7_HAVE_GPIOF (NuttX ddeffa14, arch/arm/src/stm32h7/Kconfig, arch/arm/include/stm32h7/chip.h).
+  - (model) The IDR bit equals the electrical level at the pin, sampled once per read; the macro reads the pin once (checked by A02-M2).
+  - (model) CBMC --arch arm (32-bit, little-endian) stands in for the Cortex-M7 data model.
+  - (model) Scope: the value of this macro only; not the code that consumes it (src/drivers/adc/board_adc/ADC.cpp:300), and not whether board init applies this pin definition at run time (PX4_GPIO_INIT_LIST, init.cpp:178).
+  - (sidecar) COUNTERFACTUAL: the fault level is taken as high for this control run only; every source points to low.
+counterexamples (one trace per failing property; full traces in the CBMC logs):
+  A02-P1a FAILURE (trace from the property pass):
+    PF13 level = 1 (fault level), px4_arch_gpioread returned 1, BOARD_ADC_HIPOWER_5V_OC = 0 (no fault reported)
+    raw: a02_idr=8192u, a02_pin_level=1u, a02_read_value=1u, a02_macro_value=0
+  A02-P1b FAILURE (trace from the property pass):
+    PF13 level = 0 (not the fault level), px4_arch_gpioread returned 0, BOARD_ADC_HIPOWER_5V_OC = 1 (fault reported)
+    raw: a02_idr=0u, a02_pin_level=0u, a02_read_value=0u, a02_macro_value=1
+[exit code: 1]
+################ RUN 5 (v3)
+$ python3 -I check/a02check.py --board-header inputs/board_config.h --sidecar inputs/sidecar-run5-unsourced-level.yaml --signal VDD_5V_HIPOWER_nOC --gpio-macro GPIO_VDD_5V_HIPOWER_nOC --read-macro BOARD_ADC_HIPOWER_5V_OC --out reproduced/run5 --label run5-v3
+A-02 polarity check (a02check.py)
+run: run5-v3
+check: BOARD_ADC_HIPOWER_5V_OC against the stated polarity of VDD_5V_HIPOWER_nOC
+inputs (sha256):
+  board header 63b29b5f400fd1ed4e79dc2c62adad84f366f6693293e9e1e82fddd774bd59f2  board_config.h
+  sidecar      360dfb9872af983b184650ac57e61a807dc35f0a620a571b60ae84c0a4b5049c  sidecar-run5-unsourced-level.yaml
+  property     a58d77683bb79999442d3a26dc4d4d2a0dcf9343bd35329f18321b02d3657ee9  property.c
+  generator    669b63c5a76e66a4b24ecc773b7f0abfb00d37db9179543d6cec47d8b2986b98  gen_harness.py
+  gate/driver  e838e1d6e7e0669f693d936ea5ee520f12b84ad6c6b1fd2d637d12c4296d08ed  a02check.py
+tools: cbmc 5.95.1 (cbmc-5.95.1); Python 3.12.3; PyYAML 6.0.1
+sidecar status: public design example (DS-010 p.17) plus part datasheet; DS-010 example not revision-matched to a Holybro Pixhawk 6X baseboard (UNVERIFIED); revision-matched Pixhawk 6X schematic not public (UNVERIFIED, not cited); BQ24315 FAULT pin behaviour confirmed in TI SLUS817A
+
+VERDICT: UNKNOWN
+  reason: unsourced hardware fact: active_level of VDD_5V_HIPOWER_nOC (PF13) has no source
+  no verification pass ran (only cbmc --version): the fact gate stops before CBMC.
+[exit code: 2]
+################ RUN 6 (v3)
+$ python3 -I check/a02check.py --board-header inputs/board_config.h --sidecar inputs/sidecar-run6-no-pull-fact.yaml --signal VDD_5V_HIPOWER_nOC --gpio-macro GPIO_VDD_5V_HIPOWER_nOC --read-macro BOARD_ADC_HIPOWER_5V_OC --out reproduced/run6 --label run6-v3
+A-02 polarity check (a02check.py)
+run: run6-v3
+check: BOARD_ADC_HIPOWER_5V_OC against the stated polarity of VDD_5V_HIPOWER_nOC
+inputs (sha256):
+  board header 63b29b5f400fd1ed4e79dc2c62adad84f366f6693293e9e1e82fddd774bd59f2  board_config.h
+  sidecar      0ef09f43855ae15b75c6d67f1f84ab750c72cf2a249ad0ca0f74c740a08d781c  sidecar-run6-no-pull-fact.yaml
+  property     a58d77683bb79999442d3a26dc4d4d2a0dcf9343bd35329f18321b02d3657ee9  property.c
+  generator    669b63c5a76e66a4b24ecc773b7f0abfb00d37db9179543d6cec47d8b2986b98  gen_harness.py
+  gate/driver  e838e1d6e7e0669f693d936ea5ee520f12b84ad6c6b1fd2d637d12c4296d08ed  a02check.py
+tools: cbmc 5.95.1 (cbmc-5.95.1); Python 3.12.3; PyYAML 6.0.1
+sidecar status: public design example (DS-010 p.17) plus part datasheet; DS-010 example not revision-matched to a Holybro Pixhawk 6X baseboard (UNVERIFIED); revision-matched Pixhawk 6X schematic not public (UNVERIFIED, not cited); BQ24315 FAULT pin behaviour confirmed in TI SLUS817A
+
+VERDICT: UNKNOWN
+  reason: missing hardware fact: external pull-up on VDD_5V_HIPOWER_nOC (PF13)
+  no verification pass ran (only cbmc --version): the fact gate stops before CBMC.
+[exit code: 2]

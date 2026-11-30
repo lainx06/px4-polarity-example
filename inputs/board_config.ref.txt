@@ -1,0 +1,12 @@
+board_config.h used as the run input (not stored here; fetch it from PX4):
+  repository  https://github.com/PX4/PX4-Autopilot
+  commit      e48509bc6a51e23b3830d41aa9b407568e816791
+  path        boards/px4/fmu-v6x/src/board_config.h
+  git blob    6986e3467fd0fda1b111f1a68ef0ec6d4ef886e4
+  sha256      63b29b5f400fd1ed4e79dc2c62adad84f366f6693293e9e1e82fddd774bd59f2
+  fetch       git show e48509bc6a51e23b3830d41aa9b407568e816791:boards/px4/fmu-v6x/src/board_config.h > board_config.h
+
+Run-3 variant (no '!'): apply board_config.variant-no-bang.diff (sha256
+97e1693fd04924760b9eac428103b101e9dba5978507675d00649df59b2debe2) to the file above:
+  patch -o board_config.variant-no-bang.h board_config.h < board_config.variant-no-bang.diff
+  result sha256 2fceea05616a0660cba5645e7fc780d2e33b61ecfc09b7699b60c42ade8f7198 (checked)

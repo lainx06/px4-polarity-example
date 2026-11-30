@@ -1,0 +1,106 @@
+# A-02 sidecar, run 6 (v3 negative test): the run-2/3 sidecar with external_pull and external_pull_source removed.
+schema: a02-sidecar/0
+board: "px4/fmu-v6x at PX4 e48509bc6a51e23b3830d41aa9b407568e816791"
+signals:
+  VDD_5V_HIPOWER_nOC:
+    pin: PF13
+    active_level: low
+    active_level_source: >-
+      DS-010 p.17 figure (U11 BQ24315 pin 4 FAULT with overbar, R79 47K in series to the signal, no inverting stage;
+      design example, revision match UNVERIFIED); TI SLUS817A p.6 and p.12 (FAULT is an active-low open-drain output)
+    status: >-
+      public design example (DS-010 p.17) plus part datasheet; DS-010 example not revision-matched to a
+      Holybro Pixhawk 6X baseboard (UNVERIFIED); revision-matched Pixhawk 6X schematic not public (UNVERIFIED,
+      not cited); BQ24315 FAULT pin behaviour confirmed in TI SLUS817A
+    fault_meaning: >-
+      fault: input over-voltage, input over-current or thermal shutdown (BQ24315 FAULT pin; battery over-voltage
+      cannot be signalled in this circuit because VBAT is tied to VSS, DS-010 p.17 and TI SLUS817A p.14)
+    sources:
+      - id: DS-012
+        doc: >-
+          DS-012 Pixhawk Autopilot v6X Standard.pdf, github.com/pixhawk/Pixhawk-Standards at a97a915bfb6e20d6c8a41a86c5673350a3e51ceb
+          (file last changed in 9b412d27ecf44a6ed1c39c259b451f7c065692ac), sha256 a434add2e261b9c1de04218abcfd6606f48566c372cd596d9daba98c16791387
+        where: "p.20, Full FMUv6X Pinout table"
+        quote: "PF 13 PF13 G VDD_5V_HIPOWER_nOC"
+        shows: "pin mapping only; no polarity statement anywhere in DS-012"
+      - id: DS-010
+        doc: >-
+          DS-010 Pixhawk Autopilot Bus Standard.pdf, revision 0.7.0, Pixhawk-Standards at a97a915bfb6e20d6c8a41a86c5673350a3e51ceb,
+          sha256 8fc3883e1aeade93efd15de1d2f9c3e75d3609eee9bd2ed279621ede4eb538cf
+        where: "p.17 'Peripheral Power Protection', figure 'VDD_5V_HIPOWER Switch / Current Limit 1.5A'"
+        figure: >-
+          U11 BQ24315DSGR, pin 4 FAULT (with overbar); the FAULT node is pulled up by R77 47K to FMU_VDD_3V3 and
+          runs through R79 47K to VDD_5V_HIPOWER_nOC; no other part between FAULT and the signal. U11 pin 6 (VBAT)
+          is wired to the ground rail; ILIM has R81 16.9K to ground
+        context_quote: >-
+          p.13: "The design examples in this section have been proven as part of a reference design and are offered
+          for convenience. The design examples are not part of the formal specification and implementing the board
+          differently is permitted."
+        status: "design example; revision match with a Holybro Pixhawk 6X baseboard UNVERIFIED"
+      - id: TI-SLUS817A
+        doc: >-
+          TI bq24313/bq24315 datasheet, SLUS817A, "MARCH 2008 - REVISED NOVEMBER 2008", 24 pages,
+          https://www.ti.com/lit/ds/symlink/bq24315.pdf (file placed by the owner, 2026-11-30),
+          sha256 a4ecae64eb31413ab74598eafa4c3f26fb1d542f907f184c17568281146ec100
+        quotes:
+          - where: "p.6, TERMINAL FUNCTIONS, row FAULT (DSG pin 4, I/O = O)"
+            quote: >-
+              "Open-drain, device status output. FAULT = Low indicates that the input FET Q1 is off due to input
+              overvoltage, input overcurrent, battery overvoltage, or thermal shutdown. FAULT is high impedance during
+              normal operation. Connect a pullup resistor from FAULT to the desired logic level voltage rail."
+          - where: "p.12, Fault Indication"
+            quote: "\"The FAULT pin is an active-low open-drain output.\""
+            paraphrase_of_next_sentence: >-
+              FAULT is high-impedance under normal operating conditions, or when the device is disabled by setting CE
+              high (sentence not quoted: it contains a word on the author's list of words to avoid)
+            quote_2: >-
+              "With CE low, the FAULT pin goes low whenever any of these events occurs: · Input overvoltage · Input
+              overcurrent · Battery overvoltage · IC Overtemperature"
+          - where: "p.12, Enable Function"
+            quote: "\"Note that the FAULT pin functionality is also disabled when the CE pin is high.\""
+          - where: "p.13, Figure 23 Flow Diagram"
+            figure: "each fault branch ends in 'Turn off FET' / 'FAULT = Low'; FET on, reset and power down give 'FAULT = HiZ'"
+          - where: "p.14, APPLICATION INFORMATION, Selection of R CE, R FAULT, and R PU"
+            quote: >-
+              "The FAULT pin is an open-drain output that goes low during OV, OC, battery-OV, and OT events." ...
+              "if the FAULT pin has to be monitored, it should be pulled high externally through R PU , and connected
+              to the host through R FAULT ." ... "in practice values between 22k Ω and 100k Ω should be sufficient."
+          - where: "p.14, APPLICATION INFORMATION, Selection of R BAT"
+            quote: "\"If the Bat-OVP function is not required, the VBAT pin should be connected to VSS.\""
+          - where: "p.12, Input Overcurrent Protection"
+            quote: >-
+              "If the load current tries to exceed the I OCP threshold, the device limits the current for a blanking
+              duration of t BLANK(OCP) . If the load current returns to less than I OCP before t BLANK(OCP) times out,
+              the device continues to operate. However, if the overcurrent situation persists for t BLANK(OCP) , the FET
+              Q1 is turned off for a duration of t REC(OCP) , and the FAULT pin is driven low. The FET is then turned on
+              again after t REC(OCP) and the current is monitored all over again."
+          - where: "p.3, ELECTRICAL CHARACTERISTICS"
+            values: >-
+              t BLANK(OCP) "Blanking time, input overcurrent detected" 176 µs (typical); t REC(OCP) "Recovery time from
+              input overcurrent condition" 64 ms (typical). The extracted text reads "176 m s": this PDF's µ is extracted
+              as "m", as in "1 m F" for the 1 µF capacitors.
+        note: >-
+          Text extracted with pdfx.py (stdlib); in the p.6 row the table cells "FAULT 4 O" were interleaved by the
+          extraction and are removed from the quote. The overbar on FAULT is graphical; "active-low" is the p.12 wording.
+        status: "confirmed for the part (BQ24315); the DS-010 example's R77 (R PU) and R79 (R FAULT) match the p.14 topology"
+      - id: Pixhawk-6X-schematic
+        status: >-
+          UNVERIFIED and not cited: not public; DS-010 p.4 and DS-012 p.4 say a license "is provided to adopters with a
+          valid adopter agreement for schematics and drawings based on the standard documentation"
+    assumptions:
+      - >-
+        No inverting stage between U11 FAULT (pin 4) and PF13: the DS-010 p.17 design example shows only R79 47K in
+        series. Revision match with a Holybro Pixhawk 6X baseboard UNVERIFIED.
+      - >-
+        External pull-up on the FAULT node: R77 47K to FMU_VDD_3V3 (DS-010 p.17 design example; revision match
+        UNVERIFIED).
+      - >-
+        The pull-up rail FMU_VDD_3V3 is powered; with it unpowered the pin does not read high in the no-fault state.
+      - >-
+        BQ24315 FAULT is an active-low open-drain output, high-impedance under normal operating conditions (TI
+        SLUS817A p.6 TERMINAL FUNCTIONS and p.12 Fault Indication). In the DS-010 circuit it goes low on input OV,
+        input OC or thermal shutdown; battery OV cannot occur because VBAT is tied to VSS (DS-010 p.17; TI p.14).
+      - >-
+        U11 is enabled (CE low): with CE high the FAULT function is disabled and FAULT is high-impedance (TI SLUS817A
+        p.12), so the pin reads high (no fault) whatever the input conditions. In the DS-010 example CE is driven from
+        VDD_5V_HIPOWER_nEN through R80 47K.

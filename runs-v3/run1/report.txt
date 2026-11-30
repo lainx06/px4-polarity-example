@@ -1,0 +1,15 @@
+A-02 polarity check (a02check.py)
+run: run1-v3
+check: BOARD_ADC_HIPOWER_5V_OC against the stated polarity of VDD_5V_HIPOWER_nOC
+inputs (sha256):
+  board header 63b29b5f400fd1ed4e79dc2c62adad84f366f6693293e9e1e82fddd774bd59f2  board_config.h
+  sidecar      d23e055330340a3891916ac221920fb28a8ce8774a0d4af36afe8304bea2f33f  sidecar-run1-no-polarity.yaml
+  property     a58d77683bb79999442d3a26dc4d4d2a0dcf9343bd35329f18321b02d3657ee9  property.c
+  generator    669b63c5a76e66a4b24ecc773b7f0abfb00d37db9179543d6cec47d8b2986b98  gen_harness.py
+  gate/driver  e838e1d6e7e0669f693d936ea5ee520f12b84ad6c6b1fd2d637d12c4296d08ed  a02check.py
+tools: cbmc 5.95.1 (cbmc-5.95.1); Python 3.12.3; PyYAML 6.0.1
+sidecar status: pin from DS-012 p.20 pin table; electrical polarity not supplied
+
+VERDICT: UNKNOWN
+  reason: missing hardware fact: electrical polarity of VDD_5V_HIPOWER_nOC (PF13)
+  no verification pass ran (only cbmc --version): the fact gate stops before CBMC.

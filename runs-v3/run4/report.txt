@@ -1,0 +1,43 @@
+A-02 polarity check (a02check.py)
+run: run4-v3
+check: BOARD_ADC_HIPOWER_5V_OC against the stated polarity of VDD_5V_HIPOWER_nOC
+inputs (sha256):
+  board header 63b29b5f400fd1ed4e79dc2c62adad84f366f6693293e9e1e82fddd774bd59f2  board_config.h
+  sidecar      5f5029f9928ffa2ed796dc7c28fa0832adfe26f3a8aeed1f110a7b278e839a57  sidecar-run4-COUNTERFACTUAL-active-high.yaml
+  property     a58d77683bb79999442d3a26dc4d4d2a0dcf9343bd35329f18321b02d3657ee9  property.c
+  generator    669b63c5a76e66a4b24ecc773b7f0abfb00d37db9179543d6cec47d8b2986b98  gen_harness.py
+  gate/driver  e838e1d6e7e0669f693d936ea5ee520f12b84ad6c6b1fd2d637d12c4296d08ed  a02check.py
+tools: cbmc 5.95.1 (cbmc-5.95.1); Python 3.12.3; PyYAML 6.0.1
+sidecar status: COUNTERFACTUAL control run: active_level high is not supported by any source
+generated harness (sha256): 88c17dee38ac88f141ed4e0e4fcaf2e2743fec4ba53da0b9c3efbb6c0765fdf9  harness.c
+cbmc property pass: cbmc harness.c --arch arm --unwinding-assertions --bounds-check --pointer-check --div-by-zero-check --signed-overflow-check --undefined-shift-check --trace  (exit 10)
+cbmc reachability pass: cbmc harness.c --arch arm --cover cover  (exit 0)
+
+VERDICT: VIOLATED
+  scope: source; the value of BOARD_ADC_HIPOWER_5V_OC only
+  property A02-P1a: if PF13 is at the stated fault level (high = 1), BOARD_ADC_HIPOWER_5V_OC reports a fault (non-zero)
+                    (catches missed faults)
+  property A02-P1b: if BOARD_ADC_HIPOWER_5V_OC reports a fault (non-zero), PF13 is at the stated fault level (high = 1)
+                    (catches false alarms)
+  the fault level means: fault: input over-voltage, input over-current or thermal shutdown (BQ24315 FAULT pin; battery over-voltage cannot be signalled in this circuit because VBAT is tied to VSS, DS-010 p.17 and TI SLUS817A p.14)
+checked facts:
+  - PF13 configured as GPIO_INPUT|GPIO_FLOAT (no internal pull); external pull-up stated in sidecar (source: DS-010 p.17 figure, R77 47K from the FAULT node to FMU_VDD_3V3 (design example; revision match UNVERIFIED))
+  - active_level high stated in sidecar (source: COUNTERFACTUAL: value set by hand for A-02 control run 4; it contradicts DS-010 p.17 and TI SLUS817A p.12)
+  - GPIO_VDD_5V_HIPOWER_nOC defined once, unconditionally, line 270: #define GPIO_VDD_5V_HIPOWER_nOC         /* PF13 */ (GPIO_INPUT |GPIO_FLOAT|GPIO_PORTF|GPIO_PIN13)
+  - BOARD_ADC_HIPOWER_5V_OC defined once, unconditionally, line 415: #define BOARD_ADC_HIPOWER_5V_OC (!px4_arch_gpioread(GPIO_VDD_5V_HIPOWER_nOC))
+  - CBMC property pass (--unwinding-assertions): A02-P1a and A02-P1b FAILURE; the other 3 properties SUCCESS
+  - CBMC reachability pass: 2 cover goals reported (see cbmc-cover.log)
+assumptions:
+  - (model) px4_arch_gpioread returns 1 for a high pin and 0 for a low pin: it is #defined to stm32_gpioread (platforms/nuttx/src/px4/stm/stm32_common/include/px4_arch/micro_hal.h:101, PX4 e48509bc), which returns (IDR & (1 << pin)) != 0 (arch/arm/src/stm32h7/stm32_gpio.c:485-508, NuttX ddeffa14). Modelled in the harness from that definition; the NuttX code itself is not verified.
+  - (model) stm32_gpioread does not take its "return 0" path for PF13: fmu-v6x selects STM32H753II (boards/px4/fmu-v6x/nuttx-config/nsh/defconfig:69), which selects STM32H7_IO_CONFIG_I (STM32H7_NGPIO = 9) and STM32H7_HAVE_GPIOF (NuttX ddeffa14, arch/arm/src/stm32h7/Kconfig, arch/arm/include/stm32h7/chip.h).
+  - (model) The IDR bit equals the electrical level at the pin, sampled once per read; the macro reads the pin once (checked by A02-M2).
+  - (model) CBMC --arch arm (32-bit, little-endian) stands in for the Cortex-M7 data model.
+  - (model) Scope: the value of this macro only; not the code that consumes it (src/drivers/adc/board_adc/ADC.cpp:300), and not whether board init applies this pin definition at run time (PX4_GPIO_INIT_LIST, init.cpp:178).
+  - (sidecar) COUNTERFACTUAL: the fault level is taken as high for this control run only; every source points to low.
+counterexamples (one trace per failing property; full traces in the CBMC logs):
+  A02-P1a FAILURE (trace from the property pass):
+    PF13 level = 1 (fault level), px4_arch_gpioread returned 1, BOARD_ADC_HIPOWER_5V_OC = 0 (no fault reported)
+    raw: a02_idr=8192u, a02_pin_level=1u, a02_read_value=1u, a02_macro_value=0
+  A02-P1b FAILURE (trace from the property pass):
+    PF13 level = 0 (not the fault level), px4_arch_gpioread returned 0, BOARD_ADC_HIPOWER_5V_OC = 1 (fault reported)
+    raw: a02_idr=0u, a02_pin_level=0u, a02_read_value=0u, a02_macro_value=1

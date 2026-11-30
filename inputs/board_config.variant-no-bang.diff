@@ -1,0 +1,5 @@
+--- a/boards/px4/fmu-v6x/src/board_config.h
++++ b/boards/px4/fmu-v6x/src/board_config.h
+@@ -415 +415 @@
+-#define BOARD_ADC_HIPOWER_5V_OC (!px4_arch_gpioread(GPIO_VDD_5V_HIPOWER_nOC))
++#define BOARD_ADC_HIPOWER_5V_OC (px4_arch_gpioread(GPIO_VDD_5V_HIPOWER_nOC))

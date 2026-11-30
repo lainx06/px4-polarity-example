@@ -1,0 +1,18 @@
+# A-02 sidecar, run 4 (control). COUNTERFACTUAL: active_level is deliberately set against the evidence.
+# This file is not a hardware claim. It exists to show that the verdict follows the stated fact.
+schema: a02-sidecar/0
+board: "px4/fmu-v6x at PX4 e48509bc6a51e23b3830d41aa9b407568e816791"
+signals:
+  VDD_5V_HIPOWER_nOC:
+    pin: PF13
+    active_level: high
+    active_level_source: >-
+      COUNTERFACTUAL: value set by hand for A-02 control run 4; it contradicts DS-010 p.17 and TI SLUS817A p.12
+    external_pull: up
+    external_pull_source: "DS-010 p.17 figure, R77 47K from the FAULT node to FMU_VDD_3V3 (design example; revision match UNVERIFIED)"
+    status: "COUNTERFACTUAL control run: active_level high is not supported by any source"
+    fault_meaning: >-
+      fault: input over-voltage, input over-current or thermal shutdown (BQ24315 FAULT pin; battery over-voltage
+      cannot be signalled in this circuit because VBAT is tied to VSS, DS-010 p.17 and TI SLUS817A p.14)
+    assumptions:
+      - "COUNTERFACTUAL: the fault level is taken as high for this control run only; every source points to low."

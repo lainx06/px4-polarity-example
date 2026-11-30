@@ -1,0 +1,42 @@
+$ cbmc reproduced/run4/harness.c --arch arm --cover cover
+CBMC version 5.95.1 (cbmc-5.95.1) 64-bit x86_64 linux
+Parsing reproduced/run4/harness.c
+Converting
+Type-checking harness
+Generating GOTO Program
+Adding CPROVER library (arm)
+Removal of function pointers and virtual functions
+Generic Property Instrumentation
+Rewriting existing assertions as assumptions
+Running with 8 object bits, 24 offset bits (default)
+Starting Bounded Model Checking
+Runtime Symex: 0.000593718s
+size of program expression: 56 steps
+Generated 2 VCC(s), 2 remaining after simplification
+Runtime Postprocess Equation: 4.657e-06s
+Passing problem to propositional reduction
+converting SSA
+Runtime Convert SSA: 0.000116343s
+Running propositional reduction
+Post-processing
+Runtime Post-process: 1.01e-06s
+Solving with MiniSAT 2.2.1 with simplifier
+210 variables, 24 clauses
+SAT checker: instance is SATISFIABLE
+Runtime Solver: 6.2388e-05s
+Runtime decision procedure: 0.00021913s
+Running propositional reduction
+Solving with MiniSAT 2.2.1 with simplifier
+210 variables, 12 clauses
+SAT checker: instance is SATISFIABLE
+Runtime Solver: 6.154e-06s
+Runtime decision procedure: 1.1744e-05s
+
+** coverage results:
+[main.coverage.1] file reproduced/run4/harness.c line 68 function main condition 'a02_pin_level == 0u': SATISFIED
+[main.coverage.2] file reproduced/run4/harness.c line 69 function main condition 'a02_pin_level == 1u': SATISFIED
+
+** 2 of 2 covered (100.0%)
+** Used 3 iterations
+
+[exit code: 0]

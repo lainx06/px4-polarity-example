@@ -1,0 +1,165 @@
+$ cbmc reproduced/run4/harness.c --arch arm --unwinding-assertions --bounds-check --pointer-check --div-by-zero-check --signed-overflow-check --undefined-shift-check --trace
+CBMC version 5.95.1 (cbmc-5.95.1) 64-bit x86_64 linux
+Parsing reproduced/run4/harness.c
+Converting
+Type-checking harness
+Generating GOTO Program
+Adding CPROVER library (arm)
+Removal of function pointers and virtual functions
+Generic Property Instrumentation
+Running with 8 object bits, 24 offset bits (default)
+Starting Bounded Model Checking
+**** WARNING: no body for function __CPROVER_cover
+Runtime Symex: 0.000630057s
+size of program expression: 60 steps
+simple slicing removed 5 assignments
+Generated 5 VCC(s), 2 remaining after simplification
+Runtime Postprocess Equation: 9.888e-06s
+Passing problem to propositional reduction
+converting SSA
+Runtime Convert SSA: 0.000120533s
+Running propositional reduction
+Post-processing
+Runtime Post-process: 1.205e-06s
+Solving with MiniSAT 2.2.1 with simplifier
+214 variables, 32 clauses
+SAT checker: instance is SATISFIABLE
+Runtime Solver: 6.4353e-05s
+Runtime decision procedure: 0.000224741s
+Building error trace
+Running propositional reduction
+Solving with MiniSAT 2.2.1 with simplifier
+214 variables, 2 clauses
+SAT checker: instance is SATISFIABLE
+Runtime Solver: 7.478e-06s
+Runtime decision procedure: 2.987e-05s
+Building error trace
+
+** Results:
+reproduced/run4/harness.c function main
+[main.assertion.1] line 75 A02-M2: the macro reads the pin exactly once: SUCCESS
+[main.assertion.2] line 76 A02-P1a: if the pin is at the stated fault level, the macro reports a fault: FAILURE
+[main.assertion.3] line 78 A02-P1b: if the macro reports a fault, the pin is at the stated fault level: FAILURE
+
+reproduced/run4/harness.c function px4_arch_gpioread
+[px4_arch_gpioread.assertion.1] line 42 A02-M1: read only of the modelled pin: SUCCESS
+[px4_arch_gpioread.undefined-shift.1] line 45 shift distance too large in 1u << pin: SUCCESS
+
+Trace for main.assertion.2:
+
+State 15 file reproduced/run4/harness.c function main line 66 thread 0
+----------------------------------------------------
+  a02_idr=8192u (00000000 00000000 00100000 00000000)
+
+State 16 file reproduced/run4/harness.c function main line 67 thread 0
+----------------------------------------------------
+  a02_pin_level=1u (00000000 00000000 00000000 00000001)
+
+State 27 file reproduced/run4/harness.c function main line 71 thread 0
+----------------------------------------------------
+  pinset=93u (00000000 00000000 00000000 01011101)
+
+State 29 file reproduced/run4/harness.c function px4_arch_gpioread line 40 thread 0
+----------------------------------------------------
+  port=5u (00000000 00000000 00000000 00000101)
+
+State 31 file reproduced/run4/harness.c function px4_arch_gpioread line 41 thread 0
+----------------------------------------------------
+  pin=13u (00000000 00000000 00000000 00001101)
+
+State 32 file reproduced/run4/harness.c function px4_arch_gpioread line 44 thread 0
+----------------------------------------------------
+  a02_read_calls=1u (00000000 00000000 00000000 00000001)
+
+State 33 file reproduced/run4/harness.c function px4_arch_gpioread line 45 thread 0
+----------------------------------------------------
+  a02_read_value=1u (00000000 00000000 00000000 00000001)
+
+State 34 file reproduced/run4/harness.c function px4_arch_gpioread line 46 thread 0
+----------------------------------------------------
+  goto_symex$$return_value$$px4_arch_gpioread=TRUE (00000001)
+
+State 36 file reproduced/run4/harness.c function main line 71 thread 0
+----------------------------------------------------
+  return_value_px4_arch_gpioread=TRUE (00000001)
+
+State 37 file reproduced/run4/harness.c function main line 71 thread 0
+----------------------------------------------------
+  a02_macro_value=0 (00000000 00000000 00000000 00000000)
+
+State 39 file reproduced/run4/harness.c function main line 72 thread 0
+----------------------------------------------------
+  a02_reported_fault=0 (00000000 00000000 00000000 00000000)
+
+State 41 file reproduced/run4/harness.c function main line 73 thread 0
+----------------------------------------------------
+  a02_at_fault_level=1 (00000000 00000000 00000000 00000001)
+
+Violated property:
+  file reproduced/run4/harness.c function main line 76 thread 0
+  A02-P1a: if the pin is at the stated fault level, the macro reports a fault
+  !(a02_at_fault_level != 0) || a02_reported_fault != 0
+
+
+
+Trace for main.assertion.3:
+
+State 15 file reproduced/run4/harness.c function main line 66 thread 0
+----------------------------------------------------
+  a02_idr=0u (00000000 00000000 00000000 00000000)
+
+State 16 file reproduced/run4/harness.c function main line 67 thread 0
+----------------------------------------------------
+  a02_pin_level=0u (00000000 00000000 00000000 00000000)
+
+State 27 file reproduced/run4/harness.c function main line 71 thread 0
+----------------------------------------------------
+  pinset=93u (00000000 00000000 00000000 01011101)
+
+State 29 file reproduced/run4/harness.c function px4_arch_gpioread line 40 thread 0
+----------------------------------------------------
+  port=5u (00000000 00000000 00000000 00000101)
+
+State 31 file reproduced/run4/harness.c function px4_arch_gpioread line 41 thread 0
+----------------------------------------------------
+  pin=13u (00000000 00000000 00000000 00001101)
+
+State 32 file reproduced/run4/harness.c function px4_arch_gpioread line 44 thread 0
+----------------------------------------------------
+  a02_read_calls=1u (00000000 00000000 00000000 00000001)
+
+State 33 file reproduced/run4/harness.c function px4_arch_gpioread line 45 thread 0
+----------------------------------------------------
+  a02_read_value=0u (00000000 00000000 00000000 00000000)
+
+State 34 file reproduced/run4/harness.c function px4_arch_gpioread line 46 thread 0
+----------------------------------------------------
+  goto_symex$$return_value$$px4_arch_gpioread=FALSE (00000000)
+
+State 36 file reproduced/run4/harness.c function main line 71 thread 0
+----------------------------------------------------
+  return_value_px4_arch_gpioread=FALSE (00000000)
+
+State 37 file reproduced/run4/harness.c function main line 71 thread 0
+----------------------------------------------------
+  a02_macro_value=1 (00000000 00000000 00000000 00000001)
+
+State 39 file reproduced/run4/harness.c function main line 72 thread 0
+----------------------------------------------------
+  a02_reported_fault=1 (00000000 00000000 00000000 00000001)
+
+State 41 file reproduced/run4/harness.c function main line 73 thread 0
+----------------------------------------------------
+  a02_at_fault_level=0 (00000000 00000000 00000000 00000000)
+
+Violated property:
+  file reproduced/run4/harness.c function main line 78 thread 0
+  A02-P1b: if the macro reports a fault, the pin is at the stated fault level
+  !(a02_reported_fault != 0) || a02_at_fault_level != 0
+
+
+
+** 2 of 5 failed (3 iterations)
+VERIFICATION FAILED
+
+[exit code: 10]
