@@ -17,7 +17,7 @@ signal. If the YAML gives no `active_level`, gives it without a source, or does 
 signal has an external pull-up, it stops before CBMC with UNKNOWN. Otherwise it generates a CBMC harness in which the
 pin level is nondeterministic (0 or 1) and asserts two things: if the pin is at the stated fault level, the macro
 reports a fault (catches missed faults); and if the macro reports a fault, the pin is at the stated fault level
-(catches false alarms). It also checks that the code configures PF13 as `GPIO_INPUT|GPIO_FLOAT` (no internal pull).
+(catches false alarms). It also checks that the pin macro defines PF13 as `GPIO_INPUT|GPIO_FLOAT` (whether `PX4_GPIO_INIT_LIST` applies it at boot or later code reconfigures it was not checked).
 The script never infers polarity from names such as `_nOC` or from the `!`.
 
 | Run | Facts file | Code | Result |
@@ -30,6 +30,23 @@ The script never infers polarity from names such as `_nOC` or from the `!`.
 | 6 | as run 2, but no external pull-up fact | unmodified | **UNKNOWN**: missing hardware fact: external pull-up |
 
 Run 4 shows that the verdict follows the stated fact, not the code alone.
+
+From `runs-v3/run1/report.txt` (the UNKNOWN reason):
+
+```
+VERDICT: UNKNOWN
+  reason: missing hardware fact: electrical polarity of VDD_5V_HIPOWER_nOC (PF13)
+  no verification pass ran (only cbmc --version): the fact gate stops before CBMC.
+```
+
+From `runs-v3/run3/report.txt` (the two VIOLATED traces):
+
+```
+A02-P1a FAILURE (trace from the property pass):
+  PF13 level = 0 (fault level), px4_arch_gpioread returned 0, BOARD_ADC_HIPOWER_5V_OC = 0 (no fault reported)
+A02-P1b FAILURE (trace from the property pass):
+  PF13 level = 1 (not the fault level), px4_arch_gpioread returned 1, BOARD_ADC_HIPOWER_5V_OC = 1 (fault reported)
+```
 
 **Where "active low" comes from.**
 - DS-012 (Pixhawk Autopilot v6X Standard) p.20 maps `VDD_5V_HIPOWER_nOC` to PF13. It gives no polarity.
@@ -61,7 +78,7 @@ Run 4 shows that the verdict follows the stated fact, not the code alone.
 - The pull-up rail `FMU_VDD_3V3` is powered.
 - The switch is enabled (CE low).
 
-Checked fact: the code configures PF13 as `GPIO_INPUT|GPIO_FLOAT` (no internal pull).
+Checked fact: the pin macro defines PF13 as `GPIO_INPUT|GPIO_FLOAT` (whether `PX4_GPIO_INIT_LIST` applies it at boot or later code reconfigures it was not checked).
 
 ## Files and how to reproduce
 
